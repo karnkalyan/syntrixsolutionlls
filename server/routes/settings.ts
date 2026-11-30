@@ -18,10 +18,38 @@ router.get('/', requireAdmin, async (_req, res) => {
   }
 });
 
-// PUT /api/settings - Admin update settings (including Square Gateway keys & tax rate)
+// PUT /api/settings - Admin update settings (including Square Gateway keys & auto-fetch Location ID)
 router.put('/', requireAdmin, async (req, res) => {
   try {
-    const entries = Object.entries(req.body || {});
+    const body: Record<string, string> = { ...(req.body || {}) };
+
+    // Auto-fetch Square Location ID from Square API if Access Token is provided but Location ID is empty
+    const sqToken = String(body.squareAccessToken || '').trim();
+    const sqLoc = String(body.squareLocationId || '').trim();
+    if (sqToken && !sqLoc) {
+      const env = String(body.squareEnvironment || 'sandbox').toLowerCase();
+      const baseUrl = env === 'production' ? 'https://connect.squareup.com' : 'https://connect.squareupsandbox.com';
+      try {
+        const locRes = await fetch(`${baseUrl}/v2/locations`, {
+          method: 'GET',
+          headers: {
+            'Square-Version': '2025-01-23',
+            Authorization: `Bearer ${sqToken}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        const locData: any = await locRes.json().catch(() => ({}));
+        const activeLoc =
+          locData?.locations?.find((l: any) => l.status === 'ACTIVE') || locData?.locations?.[0];
+        if (activeLoc?.id) {
+          body.squareLocationId = activeLoc.id;
+        }
+      } catch {
+        // leave empty if unreachable
+      }
+    }
+
+    const entries = Object.entries(body);
     for (const [key, val] of entries) {
       await prisma.appSetting.upsert({
         where: { key },

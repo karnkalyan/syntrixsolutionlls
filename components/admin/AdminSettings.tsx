@@ -84,10 +84,11 @@ const AdminSettings: React.FC = () => {
 
     setSaving(true);
     try {
-      await apiRequest('/settings', {
+      const saved = await apiRequest<Record<string, string>>('/settings', {
         method: 'PUT',
         body: JSON.stringify(settings),
       });
+      setSettings((prev) => ({ ...prev, ...saved }));
       if (newPassword.trim()) {
         await apiRequest('/auth/change-password', {
           method: 'PUT',
@@ -165,9 +166,9 @@ const AdminSettings: React.FC = () => {
               <Badge variant={squareConfigured ? 'success' : 'warning'}>
                 {squareConfigured
                   ? settings.squareEnvironment === 'production'
-                    ? 'Live Connected'
-                    : 'Sandbox SDK Connected'
-                  : 'Sandbox Test Mode'}
+                    ? 'Production Connected'
+                    : 'Sandbox Connected'
+                  : 'Not Configured (Missing Location ID / Keys)'}
               </Badge>
             </CardHeader>
             <CardContent className="space-y-4">
