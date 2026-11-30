@@ -1,0 +1,240 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  CUSTOMER
+}
+
+enum CustomerType {
+  REGISTERED
+  GUEST
+}
+
+enum CustomerStatus {
+  ACTIVE
+  INACTIVE
+  VIP
+  BLOCKED
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  COMPLETED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         UserRole  @default(CUSTOMER)
+  phone        String    @default("")
+  company      String    @default("")
+  address      String    @default("") @db.Text
+  avatarUrl    String    @default("")
+  customer     Customer?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Customer {
+  id             String         @id @default(uuid())
+  userId         String?        @unique
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name           String
+  email          String         @unique
+  company        String         @default("")
+  phone          String         @default("")
+  website        String         @default("")
+  address        String         @default("") @db.Text
+  city           String         @default("")
+  state          String         @default("")
+  zipCode        String         @default("")
+  country        String         @default("United States")
+  avatarUrl      String         @default("")
+  customerType   CustomerType   @default(REGISTERED)
+  status         CustomerStatus @default(ACTIVE)
+  notes          String         @default("") @db.Text
+  tags           String         @default("")
+  totalSpent     Float          @default(0)
+  ordersCount    Int            @default(0)
+  registeredDate DateTime       @default(now())
+  orders         Order[]
+  invoices       Invoice[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Package {
+  id          String      @id @default(uuid())
+  slug        String      @unique
+  title       String      @unique
+  description String      @db.Text
+  features    Json
+  price       Float
+  period      String      @default("mo")
+  imageUrl    String      @default("")
+  iconName    String      @default("Package")
+  isActive    Boolean     @default(true)
+  sortOrder   Int         @default(0)
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Order {
+  id               String               @id @default(uuid())
+  orderNumber      String               @unique
+  customerId       String?
+  customer         Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  isGuest          Boolean              @default(false)
+  customerName     String
+  customerEmail    String
+  customerPhone    String               @default("")
+  customerCompany  String               @default("")
+  billingAddress   String               @default("") @db.Text
+  shippingAddress  String               @default("") @db.Text
+  city             String               @default("")
+  state            String               @default("")
+  zipCode          String               @default("")
+  country          String               @default("United States")
+  subtotal         Float
+  tax              Float                @default(0)
+  discount         Float                @default(0)
+  total            Float
+  currency         String               @default("USD")
+  status           OrderStatus          @default(PENDING)
+  paymentStatus    PaymentStatus        @default(UNPAID)
+  paymentMethod    String               @default("SQUARE")
+  squarePaymentId  String?
+  squareOrderId    String?
+  squareReceiptUrl String?              @db.Text
+  squareCardBrand  String?
+  squareCardLast4  String?
+  refundedAmount   Float                @default(0)
+  notes            String               @default("") @db.Text
+  adminNotes       String               @default("") @db.Text
+  items            OrderItem[]
+  payments         OrderPayment[]
+  statusHistory    OrderStatusHistory[]
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  @@index([customerEmail])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  packageId   String?
+  package     Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  title       String
+  description String   @default("") @db.Text
+  period      String   @default("mo")
+  quantity    Int      @default(1)
+  unitPrice   Float
+  totalPrice  Float
+}
+
+model OrderPayment {
+  id              String   @id @default(uuid())
+  orderId         String
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount          Float
+  currency        String   @default("USD")
+  method          String   @default("SQUARE")
+  status          String   @default("COMPLETED")
+  transactionId   String?
+  squarePaymentId String?
+  squareRefundId  String?
+  receiptUrl      String?  @db.Text
+  cardBrand       String?
+  cardLast4       String?
+  rawResponse     Json?
+  createdAt       DateTime @default(now())
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(uuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  note      String      @default("")
+  changedBy String      @default("System")
+  createdAt DateTime    @default(now())
+}
+
+model Invoice {
+  id            String           @id @default(uuid())
+  invoiceNumber String           @unique
+  customerId    String?
+  customer      Customer?        @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName  String
+  orderId       String?
+  issueDate     String
+  dueDate       String
+  status        String           @default("Pending")
+  items         InvoiceItem[]
+  payments      InvoicePayment[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  quantity    Int     @default(1)
+  price       Float
+}
+
+model InvoicePayment {
+  id            String   @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  date          String
+  amount        Float
+  method        String   @default("Credit Card")
+  transactionId String?
+  createdAt     DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String   @db.Text
+  date      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AppSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}

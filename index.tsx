@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { SiteDataProvider } from './context/SiteDataContext';
+import { CartProvider } from './context/CartContext';
 import { AuthProvider } from './hooks/useAuth';
 
 const root = ReactDOM.createRoot(
@@ -11,7 +12,9 @@ root.render(
   <React.StrictMode>
     <AuthProvider>
       <SiteDataProvider>
-        <App />
+        <CartProvider>
+          <App />
+        </CartProvider>
       </SiteDataProvider>
     </AuthProvider>
   </React.StrictMode>
