@@ -49,7 +49,7 @@ model User {
   role         UserRole  @default(CUSTOMER)
   phone        String    @default("")
   company      String    @default("")
-  address      String    @default("") @db.Text
+  address      String    @default("") @db.VarChar(500)
   avatarUrl    String    @default("")
   customer     Customer?
   createdAt    DateTime  @default(now())
@@ -65,7 +65,7 @@ model Customer {
   company        String         @default("")
   phone          String         @default("")
   website        String         @default("")
-  address        String         @default("") @db.Text
+  address        String         @default("") @db.VarChar(500)
   city           String         @default("")
   state          String         @default("")
   zipCode        String         @default("")
@@ -73,7 +73,7 @@ model Customer {
   avatarUrl      String         @default("")
   customerType   CustomerType   @default(REGISTERED)
   status         CustomerStatus @default(ACTIVE)
-  notes          String         @default("") @db.Text
+  notes          String         @default("") @db.VarChar(1000)
   tags           String         @default("")
   totalSpent     Float          @default(0)
   ordersCount    Int            @default(0)
@@ -111,8 +111,8 @@ model Order {
   customerEmail    String
   customerPhone    String               @default("")
   customerCompany  String               @default("")
-  billingAddress   String               @default("") @db.Text
-  shippingAddress  String               @default("") @db.Text
+  billingAddress   String               @default("") @db.VarChar(500)
+  shippingAddress  String               @default("") @db.VarChar(500)
   city             String               @default("")
   state            String               @default("")
   zipCode          String               @default("")
@@ -131,8 +131,8 @@ model Order {
   squareCardBrand  String?
   squareCardLast4  String?
   refundedAmount   Float                @default(0)
-  notes            String               @default("") @db.Text
-  adminNotes       String               @default("") @db.Text
+  notes            String               @default("") @db.VarChar(1000)
+  adminNotes       String               @default("") @db.VarChar(1000)
   items            OrderItem[]
   payments         OrderPayment[]
   statusHistory    OrderStatusHistory[]
@@ -151,7 +151,7 @@ model OrderItem {
   packageId   String?
   package     Package? @relation(fields: [packageId], references: [id], onDelete: SetNull)
   title       String
-  description String   @default("") @db.Text
+  description String   @default("") @db.VarChar(1000)
   period      String   @default("mo")
   quantity    Int      @default(1)
   unitPrice   Float
